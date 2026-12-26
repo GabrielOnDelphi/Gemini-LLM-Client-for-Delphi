@@ -201,7 +201,8 @@ begin
   if MimeType = 'application/pdf' then Result := '.pdf' else
   if MimeType = 'image/jpeg'      then Result := '.jpg' else
   if MimeType = 'image/png'       then Result := '.png' else
-  if MimeType = 'image/gif'       then Result := '.gif'
+  if MimeType = 'image/gif'       then Result := '.gif' else
+  if MimeType = 'image/webp'      then Result := '.webp'
   else Result := '';
 end;
 
