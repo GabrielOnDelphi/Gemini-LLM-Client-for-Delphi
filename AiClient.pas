@@ -2,7 +2,7 @@
 
 {-------------------------------------------------------------------------------------------------------------
    www.GabrielMoraru.com
-   2025.07
+   2026.12.30
 --------------------------------------------------------------------------------------------------------------
    Makes a Post Http Request to a LLM.
    The actual LLM is represented by the TLLMObject.
@@ -401,6 +401,8 @@ begin
       on E: Exception do
       begin
         Result.ErrorMsg:= 'Post request failed: ' + E.Message;
+        if LLM.ApiKey <> ''
+        then Result.ErrorMsg:= StringReplace(Result.ErrorMsg, LLM.ApiKey, '***', [rfReplaceAll]);   // 'Invalid URL: "..."' holds the whole address, with the key. ErrorMsg goes to the log and to the user
         Exit;
       end;
     END;
@@ -647,26 +649,40 @@ VAR
   ResponseSchema: TJSONObject;
   GenerationConfigObj: TJSONObject;
   ThinkingConfigObj: TJSONObject;
+  OldModel: Boolean;
 CONST
   ResponseMimeType = 'application/json';
 begin
   GenerationConfigObj:= nil;
 
+  // From Gemini 3 on, Google wants temperature, topP and topK left out, does not support candidateCount, and has thinkingLevel in place of thinkingBudget:
+  // https://aistudio.google.com/docs/whats-new-gemini-3.6?generate-content=true
+  OldModel:= StartsText('gemini-1.', LLM.Model) OR StartsText('gemini-2.', LLM.Model);
+
   TRY
     GenerationConfigObj := TJSONObject.Create;
     GenerationConfigObj.AddPair('responseMimeType', ResponseMimeType);
-    GenerationConfigObj.AddPair('candidateCount',   LLM.CandidateCnt);
+    if OldModel
+    then GenerationConfigObj.AddPair('candidateCount', LLM.CandidateCnt);
     GenerationConfigObj.AddPair('maxOutputTokens',  LLM.MaxTokens);
-    GenerationConfigObj.AddPair('temperature',      LLM.Temperature);
-    GenerationConfigObj.AddPair('topP',             LLM.TopP);
-    GenerationConfigObj.AddPair('topK',             LLM.TopK);
+    if OldModel then                                      // Newer models: LLM.Temperature, TopP, TopK and CandidateCnt have no effect
+      begin
+        GenerationConfigObj.AddPair('temperature',  LLM.Temperature);
+        GenerationConfigObj.AddPair('topP',         LLM.TopP);
+        GenerationConfigObj.AddPair('topK',         LLM.TopK);
+      end;
 
     // Thinking config for Gemini 2.5+ models
     ThinkingConfigObj := TJSONObject.Create;
     ThinkingConfigObj.AddPair('includeThoughts', FALSE);  // Never include thoughts in response - our parser doesn't handle them
-    if NOT LLM.ThinkingEnabled
-    then ThinkingConfigObj.AddPair('thinkingBudget', 0);  // Explicitly disable thinking to save tokens and time
-    // When ThinkingEnabled = True, omit thinkingBudget to let the API use dynamic thinking
+    if NOT LLM.ThinkingEnabled then                       // Think as little as the model allows, to save tokens and time
+      if OldModel
+      then ThinkingConfigObj.AddPair('thinkingBudget', 0)
+      else
+        if MatchText(LLM.Model, ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-helium'])   // The models that know 'minimal': https://aistudio.google.com/docs/thinking?generate-content=true
+        then ThinkingConfigObj.AddPair('thinkingLevel', 'minimal')
+        else ThinkingConfigObj.AddPair('thinkingLevel', 'low');
+    // When ThinkingEnabled = True, omit thinkingBudget and thinkingLevel to let the API use dynamic thinking
     GenerationConfigObj.AddPair('thinkingConfig', ThinkingConfigObj);
     // Note: ThinkingConfigObj is now owned by GenerationConfigObj - do NOT free it separately
 
