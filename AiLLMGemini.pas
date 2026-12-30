@@ -2,7 +2,7 @@ UNIT AiLLMGemini;
 
 {-------------------------------------------------------------------------------------------------------------
    www.GabrielMoraru.com
-   2025.07
+   2026.12.30
 --------------------------------------------------------------------------------------------------------------
    Gemini LLM Client
 
@@ -37,7 +37,7 @@ USES
 CONST
   DEFAULT_API_BASE    = 'https://generativelanguage.googleapis.com/v1beta';
   DEFAULT_UPLOAD_BASE = 'https://generativelanguage.googleapis.com/upload/v1beta';
-  DEFAULT_MODEL       = 'gemini-2.5-flash';
+  DEFAULT_MODEL       = 'gemini-3.5-flash-lite';
 
 
 constructor TLLMGemini.Create;
@@ -49,12 +49,12 @@ begin
 
   inherited Create;
 
-  AvailableModels.Add('gemini-3.1-pro-preview');
-  AvailableModels.Add('gemini-3-flash-preview');
-  AvailableModels.Add('gemini-2.5-flash');   //ToDo -oCris: find list of all possible models
-  AvailableModels.Add('gemini-2.5-pro');
-  AvailableModels.Add('gemini-2.0-flash');   // This is available in the Free tier but it says "Limit reached"
-  AvailableModels.Add('gemini-2.0-pro');     // This is not available at all in the Free tier
+  // Source: https://aistudio.google.com/docs/deprecations
+  AvailableModels.Add('gemini-3.5-flash-lite');
+  AvailableModels.Add('gemini-3.6-flash');
+  AvailableModels.Add('gemini-3.8-flash');
+  AvailableModels.Add('gemini-4-carbon');
+  AvailableModels.Add('gemini-4-neon');
 
 
   HintTemp  := 'Controls the randomness of the generated text.'+ CRLF
